@@ -2,10 +2,13 @@ package com.pyme.backend.shared.exception;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import java.util.List;
 import java.util.Map;
 
@@ -121,8 +124,37 @@ class GlobalExceptionHandlerTest {
         //Assert
         assertThat(result.getStatus()).isEqualTo(500);
         assertThat(result.getTitle()).isEqualTo("Error interno del servidor");
-        assertThat(result.getDetail()).isEqualTo("Error interno de SQL");
+        assertThat(result.getDetail()).isEqualTo("Ocurrió un error interno inesperado.");
         assertThat(result.getProperties()).containsKey("timestamp");
 
+    }
+
+    @Test
+    void handleAccessDeniedException(){
+        //Arrange
+        AccessDeniedException ex = new AccessDeniedException("No tienes permisos para realizar esta acción.");
+
+        //Act
+        ProblemDetail result = handler.handleAccessDeniedException(ex);
+
+        //Assert
+        assertThat(result.getStatus()).isEqualTo(403);
+        assertThat(result.getTitle()).isEqualTo("Acceso denegado");
+        assertThat(result.getDetail()).isEqualTo("No tienes permisos para realizar esta acción.");
+        assertThat(result.getProperties()).containsKey("timestamp");
+    }
+
+    @Test
+    void handleAuthenticationException(){
+        //Arrange
+        AuthenticationException ex = new BadCredentialsException("Email o contraseña incorrectos, o cuenta desactivada.");
+
+        //Act
+        ProblemDetail result = handler.handleAuthenticationException(ex);
+        //Assert
+        assertThat(result.getStatus()).isEqualTo(401);
+        assertThat(result.getTitle()).isEqualTo("Credenciales inválidas");
+        assertThat(result.getDetail()).isEqualTo("Email o contraseña incorrectos, o cuenta desactivada.");
+        assertThat(result.getProperties()).containsKey("timestamp");
     }
 }
