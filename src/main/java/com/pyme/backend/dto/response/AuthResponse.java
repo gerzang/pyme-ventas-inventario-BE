@@ -7,6 +7,6 @@ public record AuthResponse(
         String tokenType,
         Long expiresIn,
         String name,
-        Role rol
+        Role role
 ) {
 }

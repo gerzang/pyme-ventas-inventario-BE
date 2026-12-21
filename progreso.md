@@ -1,8 +1,8 @@
 # Progreso del Proyecto — PYME Ventas e Inventario (Backend API)
 
-**Última actualización:** 2026-12-18  
+**Última actualización:** 2026-12-21  
 **Stack activo:** Java 21 · Spring Boot 4.1.1 · Neon PostgreSQL · Flyway · Spring Security 6 · JJWT 0.12.6 · MapStruct · Lombok · Springdoc OpenAPI · JUnit 5 / Mockito / AssertJ  
-**Estructura de paquetes adoptada:** Por capas (`entity/`, `repository/`, `security/`, `config/`, `dto/request/`, `dto/response/`, `service/`, `controller/`, `shared/`)
+**Estructura de paquetes adoptada:** Por capas (`entity/`, `repository/`, `security/`, `config/`, `dto/request/`, `dto/response/`, `service/`, `controller/`, `mapper/`, `shared/`)
 
 ---
 
@@ -12,7 +12,7 @@
 | :--- | :--- | :--- | :---: |
 | **Setup Base** | Proyecto inicial, Maven Wrapper, `.env`, Neon | Completado | 100% |
 | **Fase 1** | Base de Datos (Flyway), Errores (`shared/`), Swagger y Tests | Completado | 4 / 4 |
-| **Fase 2** | Seguridad Spring Security 6 + JWT (`auth`) | En progreso | 3.5 / 5 |
+| **Fase 2** | Seguridad Spring Security 6 + JWT (`auth`) | Completado | 5 / 5 |
 | **Fase 3** | Catálogo: Categorías y Productos sin imágenes | Pendiente | 0 / 4 |
 | **Fase 4** | Inventario / Kardex y Ventas Transaccionales | Pendiente | 0 / 5 |
 | **Fase 5** | Clientes, Fidelización y Analítica | Pendiente | 0 / 5 |
@@ -24,13 +24,13 @@
 
 ### Setup Base
 - [x] Estructura inicial de Spring Boot 4.1.1 + Java 21 con Maven Wrapper (`mvnw`, `mvnw.cmd`, `.mvn/`).
-- [x] `pom.xml` con todas las dependencias activas (incluyendo `spring-boot-starter-security` ya descomentada).
+- [x] `pom.xml` con todas las dependencias activas (WebMVC, Data JPA, Validation, Security, PostgreSQL, Flyway, JJWT, Springdoc OpenAPI, MapStruct, Lombok, Cloudinary, starters de test).
 - [x] `application.properties` configurado con carga de `.env`, HikariCP para Neon Serverless, `ddl-auto=validate` y Flyway habilitado.
 - [x] `.env.example` y `.gitignore` protegiendo credenciales (`.env`).
 - [x] `PymeBackendApplication.java` y `PymeBackendApplicationTests.java`.
 
 ### Fase 1 — Base, Flyway, Manejo Global de Errores y Swagger (`shared/`)
-- [x] **1.1 Migración Flyway:** `src/main/resources/db/migration/V1__init_schema.sql` creada y aplicada exitosamente en Neon (8 tablas).
+- [x] **1.1 Migración Flyway:** `src/main/resources/db/migration/V1__init_schema.sql` aplicada exitosamente en Neon (8 tablas).
 - [x] **1.2 Excepciones y manejo global (`ProblemDetail` RFC 7807):**
   - `shared/exception/ResourceNotFoundException.java`
   - `shared/exception/DuplicateResourceException.java`
@@ -38,38 +38,25 @@
   - `shared/exception/BusinessRuleException.java`
   - `shared/exception/GlobalExceptionHandler.java` (9 handlers en español: `404`, `400`, `409` duplicidad, `409` stock, `400` validación con mapa `errors`, `409` concurrencia `@Version`, `403 AccessDeniedException`, `401 AuthenticationException`, `500` genérico con `@Slf4j`).
 - [x] **1.3 Swagger / OpenAPI:** `shared/config/OpenApiConfig.java` (título, versión `v1`, descripción y esquema `bearerAuth` JWT).
-- [x] **1.4 Tests unitarios:** `GlobalExceptionHandlerTest.java` (9 pruebas unitarias cubriendo todos los handlers, incluyendo `AccessDeniedException`, `AuthenticationException` y mocking de `MethodArgumentNotValidException` con Mockito).
+- [x] **1.4 Tests unitarios:** `GlobalExceptionHandlerTest.java` (9 pruebas unitarias en verde).
 
-### Fase 2 — Seguridad con Spring Security 6 + JWT (en progreso)
-- [x] **2.1 Seguridad activada y modelo de usuarios:**
-  - `spring-boot-starter-security` habilitada en `pom.xml`.
-  - `entity/Role.java` (`OWNER`, `SELLER`).
-  - `entity/User.java` (mapeada y validada contra `users` en Neon).
-  - `repository/IUserRepository.java` (`findByEmail`, `existsByEmail`, `existsByRole`).
-- [x] **2.2 Núcleo JWT y Filtro:**
-  - `security/JwtService.java` (HS256 con secreto Base64, claims `sub`, `userId`, `role`, validación y expiración).
-  - `security/CustomUserDetailsService.java` (traductor de `User` a `UserDetails`, respetando `active`).
-  - `security/JwtAuthenticationFilter.java` (`OncePerRequestFilter`).
-- [x] **2.3 Configuración de Seguridad y Swagger Bearer Auth:**
-  - `config/SecurityConfig.java` (`STATELESS`, `@EnableMethodSecurity`, CORS, `BCryptPasswordEncoder`, `AuthenticationManager`, `401`/`403` en `ProblemDetail`).
-  - `shared/config/OpenApiConfig.java` actualizado con botón **Authorize** (`bearerAuth`).
-- [ ] **2.4 DTOs, `AuthService` y `AuthController` (en progreso):**
-  - [x] 6 DTOs creados en `dto/request/` (`RegisterOwnerRequest`, `LoginRequest`, `CreateSellerRequest`, `UpdateUserStatusRequest`) y `dto/response/` (`AuthResponse`, `UserResponse`).
-  - [x] `service/AuthService.java`: método `registerOwner` implementado *(pendiente ajustar 2 líneas: `.email(email)` y `generateToken(saved)`)*.
-  - [ ] Pendiente en `AuthResponse.java`: renombrar `Role rol` → `Role role`.
-  - [ ] Pendiente en `service/AuthService.java`: métodos `login`, `createSeller` y `updateSellerStatus`.
-  - [ ] Pendiente: `controller/AuthController.java` (`POST /register-owner`, `POST /login`, `POST /sellers`, `PATCH /sellers/{id}/status`) y prueba en Swagger UI.
+### Fase 2 — Seguridad con Spring Security 6 + JWT (COMPLETADA)
+- [x] **2.1 Seguridad activada y modelo de usuarios:** `Role.java`, `User.java`, `IUserRepository.java`.
+- [x] **2.2 Núcleo JWT y Filtro:** `JwtService.java`, `CustomUserDetailsService.java`, `JwtAuthenticationFilter.java`.
+- [x] **2.3 Configuración de Seguridad y Swagger Bearer Auth:** `SecurityConfig.java` (`STATELESS`, `@EnableMethodSecurity`, CORS, `BCrypt`, `401`/`403` `ProblemDetail`) + `bearerAuth` en `OpenApiConfig.java`.
+- [x] **2.4 DTOs, Servicio y Controlador:**
+  - `dto/request/` (`RegisterOwnerRequest`, `LoginRequest`, `CreateSellerRequest`, `UpdateUserStatusRequest`)
+  - `dto/response/` (`AuthResponse`, `UserResponse`)
+  - `service/AuthService.java` (`registerOwner`, `login`, `createSeller`, `updateSellerStatus`)
+  - `controller/AuthController.java` (`POST /register-owner`, `POST /login`, `POST /sellers`, `PATCH /sellers/{id}/status`) — verificado en vivo en Swagger UI (`201`, `409`, `401`, `403`, `200`).
+- [x] **2.5 Tests unitarios:** `JwtServiceTest.java` (5 tests) y `AuthServiceTest.java` (5 tests con Mockito) — total **19 tests unitarios** construidos.
 
 ---
 
 ## Lo que falta por construir
 
-### Restante de Fase 2 — Seguridad con Spring Security 6 + JWT
-- [ ] Completar **2.4** (`AuthService` + `AuthController` + prueba en Swagger UI).
-- [ ] **2.5** Tests unitarios: `JwtServiceTest` y `AuthServiceTest`.
-
 ### Fase 3 — Catálogo: Categorías y Productos sin imágenes
-- [ ] **3.1** Entidades `Category` y `Product` (con `@Version`), repositorios y mappers MapStruct (`CategoryMapper`, `ProductMapper`).
+- [ ] **3.1** Entidades `Category` y `Product` (con `@Version`), repositorios (`ICategoryRepository`, `IProductRepository`) y mappers MapStruct (`CategoryMapper`, `ProductMapper`).
 - [ ] **3.2** `CategoryService` y `CategoryController` (`POST/GET /api/v1/categories`).
 - [ ] **3.3** `ProductService` y `ProductController` (`POST /api/v1/products`, `GET /api/v1/products?search=&categoryId=&lowStock=true`, `PUT /api/v1/products/{id}`, `PATCH /api/v1/products/{id}/status`).
 - [ ] **3.4** Tests unitarios: `CategoryServiceTest` y `ProductServiceTest`.
