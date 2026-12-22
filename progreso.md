@@ -1,6 +1,6 @@
 # Progreso del Proyecto — PYME Ventas e Inventario (Backend API)
 
-**Última actualización:** 2026-12-21  
+**Última actualización:** 2026-12-22  
 **Stack activo:** Java 21 · Spring Boot 4.1.1 · Neon PostgreSQL · Flyway · Spring Security 6 · JJWT 0.12.6 · MapStruct · Lombok · Springdoc OpenAPI · JUnit 5 / Mockito / AssertJ  
 **Estructura de paquetes adoptada:** Por capas (`entity/`, `repository/`, `security/`, `config/`, `dto/request/`, `dto/response/`, `service/`, `controller/`, `mapper/`, `shared/`)
 
@@ -13,7 +13,7 @@
 | **Setup Base** | Proyecto inicial, Maven Wrapper, `.env`, Neon | Completado | 100% |
 | **Fase 1** | Base de Datos (Flyway), Errores (`shared/`), Swagger y Tests | Completado | 4 / 4 |
 | **Fase 2** | Seguridad Spring Security 6 + JWT (`auth`) | Completado | 5 / 5 |
-| **Fase 3** | Catálogo: Categorías y Productos sin imágenes | En progreso | 2 / 4 |
+| **Fase 3** | Catálogo: Categorías y Productos sin imágenes | En progreso | 2.8 / 4 |
 | **Fase 4** | Inventario / Kardex y Ventas Transaccionales | Pendiente | 0 / 5 |
 | **Fase 5** | Clientes, Fidelización y Analítica | Pendiente | 0 / 5 |
 | **Fase 6 (Final)** | Almacenamiento de Imágenes con Cloudinary | Pendiente (aplazada al final) | 0 / 4 |
@@ -48,26 +48,30 @@
   - `dto/request/` (`RegisterOwnerRequest`, `LoginRequest`, `CreateSellerRequest`, `UpdateUserStatusRequest`)
   - `dto/response/` (`AuthResponse`, `UserResponse`)
   - `service/AuthService.java` (`registerOwner`, `login`, `createSeller`, `updateSellerStatus`)
-  - `controller/AuthController.java` (`POST /register-owner`, `POST /login`, `POST /sellers`, `PATCH /sellers/{id}/status`) — verificado en vivo en Swagger UI (`201`, `409`, `401`, `403`, `200`).
+  - `controller/AuthController.java` (`POST /register-owner`, `POST /login`, `POST /sellers`, `PATCH /sellers/{id}/status`) — verificado en vivo en Swagger UI.
 - [x] **2.5 Tests unitarios:** `JwtServiceTest.java` (5 tests) y `AuthServiceTest.java` (5 tests con Mockito) — total **19 tests unitarios** construidos.
 
 ### Fase 3 — Catálogo: Categorías y Productos sin imágenes (en progreso)
 - [x] **3.1 Entidades, Repositorios, DTOs y Mappers MapStruct:**
   - `entity/Category.java` y `entity/Product.java` (con `@ManyToOne`, `BigDecimal`, `@Version`, `@PrePersist`/`@PreUpdate`).
-  - `repository/ICategoryRepository.java` (`existsByNameIgnoreCase`, `findByActiveTrueOrderByNameAsc`, `findAllByOrderByNameAsc`) y `repository/IProductRepository.java`.
+  - `repository/ICategoryRepository.java` y `repository/IProductRepository.java` (incluyendo `@Query` `findAllWithCategory()` con `LEFT JOIN FETCH`).
   - `dto/request/` (`CategoryRequest`, `ProductRequest`, `UpdateProductStatusRequest`) y `dto/response/` (`CategoryResponse`, `ProductResponse`).
   - `mapper/CategoryMapper.java` y `mapper/ProductMapper.java` (`toResponse` para `OWNER` y `toSellerResponse` ocultando `costPrice` para `SELLER`).
 - [x] **3.2 Servicio y Controlador de Categorías:**
   - `service/CategoryService.java` (`create`, `findAll(boolean includeInactive)`).
   - `controller/CategoryController.java` (`POST /api/v1/categories`, `GET /api/v1/categories?includeInactive=false`).
+- [ ] **3.3 Servicio y Controlador de Productos (en progreso):**
+  - [x] `service/ProductService.java` **completo** (`create`, `findAll` con helpers limpios de filtrado y visibilidad por rol, `update`, `updateStatus`).
+  - [x] `controller/ProductController.java`: implementado `POST /api/v1/products`.
+  - [ ] Pendiente en `controller/ProductController.java`: `GET /api/v1/products` (filtros + `Authentication`), `PUT /api/v1/products/{id}` y `PATCH /api/v1/products/{id}/status` + prueba en Swagger UI.
 
 ---
 
 ## Lo que falta por construir
 
 ### Restante de Fase 3 — Catálogo: Productos sin imágenes
-- [ ] **3.3** `ProductService` y `ProductController` (`POST /api/v1/products`, `GET /api/v1/products?search=&categoryId=&lowStock=true`, `PUT /api/v1/products/{id}`, `PATCH /api/v1/products/{id}/status`).
-- [ ] **3.4** Tests unitarios: `CategoryServiceTest` y `ProductServiceTest`.
+- [ ] Completar **3.3** (3 endpoints restantes en `ProductController` + prueba en Swagger UI).
+- [ ] **3.4** Tests unitarios: `CategoryServiceTest` y `ProductServiceTest` (alineados con la plantilla del generador de tests de IntelliJ).
 
 ### Fase 4 — Inventario (Kardex) y Ventas Transaccionales
 - [ ] **4.1** Inventario: `MovementType`, `InventoryMovement`, repositorio, servicio y controlador (`POST /api/v1/inventory/adjustments`, `GET /api/v1/inventory/movements`).
