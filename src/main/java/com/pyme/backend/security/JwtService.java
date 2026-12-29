@@ -54,8 +54,7 @@ public class JwtService {
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
-        return extractUsername(token).equals(userDetails.getUsername()) &&
-                !extractAllClaims(token).getExpiration().before(new Date());
+        return extractUsername(token).equals(userDetails.getUsername());
     }
 
     public Long getExpirationMs() { return expirationMs; }

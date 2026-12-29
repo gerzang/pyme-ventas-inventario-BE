@@ -2,11 +2,13 @@ package com.pyme.backend.security;
 
 import com.pyme.backend.entity.Role;
 import com.pyme.backend.entity.User;
+import io.jsonwebtoken.ExpiredJwtException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 class JwtServiceTest {
@@ -107,5 +109,19 @@ class JwtServiceTest {
     @Test
     void getExpirationMs() {
         assertThat(jwtService.getExpirationMs()).isEqualTo(3600000L);
+    }
+
+    @Test
+    void isTokenValid_whenTokenExpired_throwsExpiredJwtException() {
+        ReflectionTestUtils.setField(jwtService, "expirationMs", -1000L);
+        User user = User.builder()
+                .id(1L).name("Ana").email("ana@pyme.com").role(Role.OWNER).build();
+        UserDetails userDetails = org.springframework.security.core.userdetails.User
+                .withUsername("ana@pyme.com").password("x").roles("OWNER").build();
+
+        String expiredToken = jwtService.generateToken(user);
+
+        assertThatThrownBy(() -> jwtService.isTokenValid(expiredToken, userDetails))
+                .isInstanceOf(ExpiredJwtException.class);
     }
 }

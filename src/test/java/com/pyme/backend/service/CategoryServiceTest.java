@@ -100,4 +100,35 @@ class CategoryServiceTest {
 
 
     }
+
+    @Test
+    void findAll_whenIncludeInactiveIsTrue () {
+        //Arrange
+
+        Category category = Category.builder()
+                .id(1L)
+                .name("Bebidas")
+                .active(true)
+                .build();
+
+        CategoryResponse response = new CategoryResponse(
+                1L,
+                "Bebidas",
+                null, true,
+                Instant.now());
+
+        when(categoryRepository.findAllByOrderByNameAsc()).thenReturn(List.of(category));
+        when(categoryMapper.toResponse(category)).thenReturn(response);
+
+        //Act
+
+        List<CategoryResponse> result = categoryService.findAll(true);
+
+        //Assert
+
+        assertThat(result).hasSize(1);
+        verify(categoryRepository).findAllByOrderByNameAsc();
+
+    }
+
 }
