@@ -1,6 +1,6 @@
 # Progreso del Proyecto — PYME Ventas e Inventario (Backend API)
 
-**Última actualización:** 2026-12-29  
+**Última actualización:** 2026-12-30  
 **Stack activo:** Java 21 · Spring Boot 4.1.1 · Neon PostgreSQL · Flyway · Spring Security 6 · JJWT 0.12.6 · MapStruct · Lombok · Springdoc OpenAPI · JUnit 5 / Mockito / AssertJ  
 **Estructura de paquetes adoptada:** Por capas (`entity/`, `repository/`, `security/`, `config/`, `dto/request/`, `dto/response/`, `service/`, `controller/`, `mapper/`, `shared/`)  
 **Estándar de calidad obligatorio:** **100% de cobertura** (métodos, líneas y ramas / `Branch 100%`) en todas las clases desarrolladas en cada fase.
@@ -15,13 +15,13 @@
 | **Fase 1** | Base de Datos (Flyway), Errores (`shared/`), Swagger y Tests | Completado | 4 / 4 |
 | **Fase 2** | Seguridad Spring Security 6 + JWT (`auth`) | Completado | 5 / 5 |
 | **Fase 3** | Catálogo: Categorías y Productos sin imágenes | Completado | 4 / 4 |
-| **Fase 4** | Inventario / Kardex y Ventas Transaccionales | Pendiente | 0 / 5 |
+| **Fase 4** | Inventario / Kardex y Ventas Transaccionales | En progreso | 4 / 5 |
 | **Fase 5** | Clientes, Fidelización y Analítica | Pendiente | 0 / 5 |
 | **Fase 6 (Final)** | Almacenamiento de Imágenes con Cloudinary | Pendiente (aplazada al final) | 0 / 4 |
 
 ---
 
-## Lo que está construido (79 tests automatizados — 100% cobertura en lógica desarrollada)
+## Lo que está construido
 
 ### Setup Base
 - [x] Estructura inicial de Spring Boot 4.1.1 + Java 21 con Maven Wrapper (`mvnw`, `mvnw.cmd`, `.mvn/`).
@@ -49,16 +49,26 @@
 - [x] **3.3 Productos:** `ProductService.java` y `ProductController.java`.
 - [x] **3.4 Tests (100%):** `CategoryServiceTest` (4), `ProductServiceTest` (15), `CategoryControllerTest` (2), `ProductControllerTest` (7), `CategoryMapperTest` (2), `ProductMapperTest` (5), `EntityLifecycleTest` (3).
 
+### Fase 4 — Inventario (Kardex) y Ventas Transaccionales (en progreso — 4 / 5)
+- [x] **4.1 Módulo de Inventario / Kardex:**
+  - `entity/MovementType.java` (`IN`, `OUT_SALE`, `ADJUSTMENT`, `RETURN`) y `entity/InventoryMovement.java`.
+  - `repository/IInventoryMovementRepository.java` (`findAllWithProductAndUser`).
+  - `dto/request/InventoryAdjustmentRequest.java`, `dto/response/InventoryMovementResponse.java` y `mapper/InventoryMovementMapper.java`.
+  - `service/InventoryService.java` (`registerAdjustment`, `recordMovement`, `findMovements`) y `controller/InventoryController.java` (`POST /api/v1/inventory/adjustments`, `GET /api/v1/inventory/movements`).
+- [x] **4.2 Modelo, DTOs y Mapper de Ventas:**
+  - `entity/SaleStatus.java` (`COMPLETED`, `CANCELLED`), `entity/Sale.java` (`@OneToMany` + `addItem`), `entity/SaleItem.java` (snapshots de precio y costo).
+  - `repository/ISaleRepository.java` (`findAllWithDetails`, `findByIdWithDetails`).
+  - `dto/request/` (`SaleItemRequest`, `CreateSaleRequest`), `dto/response/` (`SaleItemResponse`, `SaleResponse`) y `mapper/SaleMapper.java`.
+- [x] **4.3 Registro transaccional de ventas:** `SaleService.createSale` (`@Transactional`, Consumidor Final, validación de producto activo y stock, descuento de stock y registro automático `OUT_SALE` en Kardex).
+- [x] **4.4 Consulta y anulación de ventas:** `SaleService.findSales`, `SaleService.cancelSale` (reversión de stock + registro `RETURN` en Kardex) y `controller/SaleController.java` (`POST /api/v1/sales`, `GET /api/v1/sales`, `PATCH /api/v1/sales/{id}/cancel`) — verificado en vivo en Swagger UI.
+- [ ] **4.5 Pendiente:** Tests unitarios al **100% de cobertura** (métodos, líneas y ramas) de todo lo construido en la Fase 4 (`InventoryServiceTest`, `SaleServiceTest`, `InventoryControllerTest`, `SaleControllerTest`, `InventoryMovementMapperTest`, `SaleMapperTest` y `EntityLifecycleTest` actualizado).
+
 ---
 
 ## Lo que falta por construir (exigiendo 100% coverage en cada fase)
 
-### Fase 4 — Inventario (Kardex) y Ventas Transaccionales
-- [ ] **4.1** Inventario / Kardex: `MovementType`, `InventoryMovement`, repositorio, DTOs, mapper, servicio y controlador (`POST /api/v1/inventory/adjustments`, `GET /api/v1/inventory/movements`).
-- [ ] **4.2** Modelo de ventas: `SaleStatus`, `Sale`, `SaleItem` (snapshots de precio y costo), repositorios, DTOs y mappers.
-- [ ] **4.3** `SaleService` + `SaleController`: `POST /api/v1/sales` (`@Transactional`, Consumidor Final, validación/descuento de stock con `@Version`, registro automático `OUT_SALE` en Kardex).
-- [ ] **4.4** Consulta y anulación: `GET /api/v1/sales` y `PATCH /api/v1/sales/{id}/cancel` (`OWNER`, reversión de stock + registro `RETURN` en Kardex).
-- [ ] **4.5** Tests al 100% de métodos, líneas y ramas (servicios, controladores, mappers y entidades nuevas).
+### Restante de Fase 4
+- [ ] **4.5** Tests al 100% de métodos, líneas y ramas de Kardex y Ventas.
 
 ### Fase 5 — Clientes, Fidelización y Analítica
 - [ ] **5.1** Clientes: `Customer` (`phone` único), `POST/GET /api/v1/customers?search=`.
